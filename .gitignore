@@ -2,5 +2,6 @@
 config.js
 node_modules/
 .supabase/
+supabase/.temp/
 .netlify/
 .DS_Store
