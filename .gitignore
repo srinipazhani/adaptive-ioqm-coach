@@ -1,0 +1,6 @@
+.env
+config.js
+node_modules/
+.supabase/
+.netlify/
+.DS_Store

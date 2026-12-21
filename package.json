@@ -1,0 +1,14 @@
+{
+  "name": "adaptive-ioqm-coach",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI-powered zero-build adaptive IOQM mathematics coach with Supabase and Gemini",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build-config.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

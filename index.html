@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adaptive IOQM Coach</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+      crossorigin="anonymous"
+    ></script>
+    <script defer src="./config.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">∑</div>
+          <div>
+            <h1>Adaptive IOQM Coach</h1>
+            <p class="subtitle">Olympiad Diagnostic &amp; Socratic Hint Studio</p>
+          </div>
+        </div>
+        <div id="student-badge" class="student-badge hidden" aria-live="polite">
+          <span id="badge-name" class="badge-name"></span>
+          <span id="badge-meta" class="badge-meta"></span>
+          <span id="badge-level" class="pill pill-primary"></span>
+          <span id="badge-focus" class="pill pill-amber"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <nav class="stepper" aria-label="Coaching steps">
+        <button type="button" class="step-btn active" data-step="1">
+          <span class="step-num">1</span>
+          <span class="step-label">Student Profile</span>
+        </button>
+        <button type="button" class="step-btn" data-step="2" id="nav-step-2">
+          <span class="step-num">2</span>
+          <span class="step-label">5-Q Assessment</span>
+        </button>
+        <button type="button" class="step-btn" data-step="3" id="nav-step-3">
+          <span class="step-num">3</span>
+          <span class="step-label">Socratic Studio</span>
+        </button>
+      </nav>
+
+      <!-- STEP 1: ONBOARDING -->
+      <section id="step-1" class="card step-panel">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Step 1 · Onboarding</span>
+            <h2>Student Profile Setup</h2>
+            <p class="muted">
+              Tell us your grade and curriculum so we can calibrate your baseline IOQM difficulty (Levels 1–5).
+            </p>
+          </div>
+          <div class="preview-box">
+            <span class="preview-label">Projected Start</span>
+            <strong id="initial-level-preview" class="preview-value">Level 2</strong>
+          </div>
+        </div>
+
+        <form id="profile-form" class="grid-form">
+          <label class="field">
+            <span>Student Name</span>
+            <input
+              type="text"
+              id="student-name"
+              name="studentName"
+              placeholder="e.g., Aarav Sharma"
+              required
+              maxlength="80"
+            />
+          </label>
+
+          <label class="field">
+            <span>Age</span>
+            <input
+              type="number"
+              id="student-age"
+              name="age"
+              min="8"
+              max="20"
+              value="14"
+              required
+            />
+          </label>
+
+          <label class="field">
+            <span>School Board</span>
+            <select id="school-board" name="schoolBoard" required>
+              <option value="CBSE">CBSE</option>
+              <option value="ICSE">ICSE</option>
+              <option value="IB">IB</option>
+              <option value="IGCSE">IGCSE</option>
+              <option value="State Board">State Board</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Grade (6–12)</span>
+            <select id="student-grade" name="grade" required>
+              <option value="6">Grade 6</option>
+              <option value="7">Grade 7</option>
+              <option value="8" selected>Grade 8</option>
+              <option value="9">Grade 9</option>
+              <option value="10">Grade 10</option>
+              <option value="11">Grade 11</option>
+              <option value="12">Grade 12</option>
+            </select>
+          </label>
+
+          <div class="form-actions span-2">
+            <button type="submit" class="btn btn-primary" id="save-profile-btn">
+              Save Profile &amp; Start Baseline Assessment →
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost hidden"
+              id="new-profile-btn"
+            >
+              Switch Student
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- STEP 2: 5-QUESTION BASELINE / CHECKPOINT ASSESSMENT -->
+      <section id="step-2" class="card step-panel hidden">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow" id="assessment-eyebrow">Step 2 · Diagnostic</span>
+            <h2 id="assessment-title">5-Question Baseline Assessment</h2>
+            <p class="muted">
+              Every IOQM answer is a 2-digit integer from <strong>00</strong> to <strong>99</strong>. Hints are optional and factor into level calibration.
+            </p>
+          </div>
+          <div class="actions-inline">
+            <button type="button" class="btn btn-secondary" id="retake-assessment-btn">
+              Reload 5 Questions
+            </button>
+          </div>
+        </div>
+
+        <form id="assessment-form" class="assessment-list"></form>
+
+        <div class="assessment-footer">
+          <button type="button" class="btn btn-primary" id="submit-assessment-btn">
+            Grade Assessment &amp; Calibrate Level
+          </button>
+        </div>
+
+        <div id="assessment-result" class="result-card hidden"></div>
+
+        <div class="history-section">
+          <h3>Assessment History</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Score</th>
+                  <th>Level Change</th>
+                  <th>Focus</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr>
+                  <td colspan="5" class="muted center">No assessments logged yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: CALIBRATED TRAINING & SOCRATIC HINT STUDIO -->
+      <section id="step-3" class="step-panel hidden">
+        <div id="checkpoint-banner" class="checkpoint-banner hidden">
+          <div>
+            <strong>Checkpoint Ready!</strong>
+            <span>You have solved 5 calibrated training problems. Take the next checkpoint assessment to level up complexity.</span>
+          </div>
+          <button type="button" class="btn btn-primary" id="banner-checkpoint-btn">
+            Take Next Checkpoint Assessment
+          </button>
+        </div>
+
+        <div class="card studio-status">
+          <div class="status-grid">
+            <div>
+              <span class="meta-label">Mastery Level</span>
+              <strong id="studio-level" class="status-value">Level 1 / 5</strong>
+            </div>
+            <div>
+              <span class="meta-label">Focus Topic</span>
+              <strong id="studio-focus" class="status-value">Number Theory</strong>
+            </div>
+            <div class="progress-block">
+              <div class="progress-head">
+                <span class="meta-label">Checkpoint Progress</span>
+                <span id="checkpoint-count" class="progress-text">0 / 5 toward next Checkpoint</span>
+              </div>
+              <div class="progress-track">
+                <div id="checkpoint-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="studio-toolbar">
+            <select id="problem-selector" aria-label="Select curated problem"></select>
+            <button type="button" class="btn btn-secondary" id="next-problem-btn">
+              Next Matched Problem
+            </button>
+            <button type="button" class="btn btn-accent" id="generate-problem-btn">
+              ✦ Generate Calibrated Problem
+            </button>
+          </div>
+        </div>
+
+        <div class="studio-grid">
+          <article class="card problem-card">
+            <div class="badge-row" id="problem-badges"></div>
+            <h2 id="problem-title">Loading problem…</h2>
+            <div id="problem-statement" class="problem-statement"></div>
+
+            <div class="answer-bar">
+              <label class="field inline-field">
+                <span>Your 2-Digit Integer Answer (00–99)</span>
+                <input
+                  type="number"
+                  id="training-answer-input"
+                  min="0"
+                  max="99"
+                  placeholder="00–99"
+                />
+              </label>
+              <button type="button" class="btn btn-primary" id="check-answer-btn">
+                Check Answer
+              </button>
+            </div>
+            <div id="training-feedback" class="feedback hidden"></div>
+
+            <label class="field scratchpad-field">
+              <span>My Attempt So Far <small class="muted">(optional — shared with your Socratic AI tutor)</small></span>
+              <textarea
+                id="student-attempt"
+                rows="3"
+                placeholder="Write your idea, equations, or where you got stuck..."
+              ></textarea>
+            </label>
+          </article>
+
+          <aside class="card hint-card">
+            <div class="hint-header">
+              <div>
+                <span class="eyebrow">Progressive Disclosure</span>
+                <h3>Socratic Hint Studio</h3>
+              </div>
+              <span id="hint-source-pill" class="pill pill-muted hidden"></span>
+            </div>
+            <p class="muted small">
+              Unlock hints one tier at a time. Early tiers never spoil the 2-digit answer.
+            </p>
+
+            <div class="hint-buttons">
+              <button type="button" class="btn btn-hint" data-hint-level="1">
+                1. Nudge
+              </button>
+              <button type="button" class="btn btn-hint" data-hint-level="2">
+                2. Key Lemma
+              </button>
+              <button type="button" class="btn btn-hint" data-hint-level="3">
+                3. Full Walkthrough
+              </button>
+            </div>
+
+            <div id="hint-loading" class="muted small hidden">
+              Consulting Gemini Socratic Coach…
+            </div>
+
+            <div class="hint-tiers">
+              <div class="tier-box" id="tier-nudge">
+                <div class="tier-title">1. Nudge</div>
+                <div class="tier-body muted">Click "1. Nudge" to get a gentle first step.</div>
+              </div>
+              <div class="tier-box locked" id="tier-lemma">
+                <div class="tier-title">2. Key Lemma</div>
+                <div class="tier-body muted">Locked — unlock Tier 2 when you need the core theorem.</div>
+              </div>
+              <div class="tier-box locked" id="tier-walkthrough">
+                <div class="tier-title">3. Full Walkthrough</div>
+                <div class="tier-body muted">Locked — unlock Tier 3 for the complete derivation.</div>
+              </div>
+              <div class="tier-box socratic hidden" id="tier-socratic">
+                <div class="tier-title">Socratic Question</div>
+                <div class="tier-body" id="socratic-body"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Adaptive IOQM Coach · Zero-Build ES Modules · Supabase · Gemini 2.5 Flash · KaTeX</p>
+    </footer>
+  </body>
+</html>
